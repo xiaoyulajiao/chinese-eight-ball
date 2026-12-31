@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050908" />
+    <meta name="description" content="中式黑八台球网页版：真实碰撞手感、完整中式八球规则、电脑对手、同屏双人与联网房间远程对战。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2317191c'/%3E%3Ccircle cx='32' cy='32' r='15' fill='%23f7f4ea'/%3E%3Ctext x='32' y='41' font-size='22' font-weight='900' text-anchor='middle' fill='%2317191c' font-family='Arial'%3E8%3C/text%3E%3C/svg%3E" />
+    <title>中式黑八 · 台球</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game"></div>
+
+      <!-- 顶部对局 HUD -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-bar">
+          <div class="player-card p1" id="card-0">
+            <div class="avatar a0" id="avatar-0">P1</div>
+            <div class="pinfo">
+              <div class="pname-row">
+                <span class="pname" id="name-0">你</span>
+                <span class="group-chip" id="chip-0">球组待定</span>
+              </div>
+              <div class="balls-row" id="balls-0"></div>
+            </div>
+          </div>
+
+          <div class="turn-chip" id="turn-chip">
+            <div class="turn-main" id="turn-main">准备开球</div>
+            <div class="turn-sub" id="turn-sub">第 1 杆</div>
+          </div>
+
+          <div class="player-card p2" id="card-1">
+            <div class="pinfo">
+              <div class="pname-row">
+                <span class="pname" id="name-1">电脑</span>
+                <span class="group-chip" id="chip-1">球组待定</span>
+              </div>
+              <div class="balls-row" id="balls-1"></div>
+            </div>
+            <div class="avatar a1" id="avatar-1">P2</div>
+          </div>
+
+          <div class="hud-btns">
+            <button id="btn-cue" class="icon-btn" title="更换球杆样式" aria-label="更换球杆样式">杆</button>
+            <button id="btn-sound" class="icon-btn" title="音效开关" aria-label="音效开关">♪</button>
+            <button id="btn-pause" class="icon-btn" title="暂停 (Esc)" aria-label="暂停">II</button>
+          </div>
+        </div>
+        <div id="toast" class="toast"></div>
+
+        <!-- 白球击球点选择器（右侧空白区） -->
+        <div id="spin-panel" class="spin-panel" aria-label="白球击球点">
+          <div class="spin-title">击球点</div>
+          <div id="spin-ball" class="spin-ball" title="点击或拖动，选择白球击打位置">
+            <div id="spin-marker" class="spin-marker" style="left: 50%; top: 50%"></div>
+          </div>
+          <div class="spin-foot">
+            <div id="spin-label" class="spin-label">中杆</div>
+            <button id="spin-reset" class="spin-reset" type="button" title="恢复中杆">居中</button>
+          </div>
+        </div>
+
+        <!-- 竖形蓄力仪表盘（击球点选择器下方） -->
+        <div id="power-gauge" class="power-gauge" aria-label="蓄力力度">
+          <div class="pg-head">
+            <span class="pg-title">力度</span>
+            <span class="pg-val" id="power-val">0%</span>
+          </div>
+          <div class="pg-body">
+            <div class="pg-track">
+              <div class="pg-fill" id="power-fill"></div>
+              <div class="pg-thumb" id="power-thumb"></div>
+            </div>
+            <div class="pg-ticks">
+              <span>100</span>
+              <span>75</span>
+              <span>50</span>
+              <span>25</span>
+              <span>0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 左侧已进袋球长条 -->
+        <div id="potted-panel" class="potted-panel" aria-label="已进袋的球">
+          <div class="potted-title">已进袋</div>
+          <div id="potted-list" class="potted-list"></div>
+          <div id="potted-count" class="potted-count">0/15</div>
+        </div>
+
+        <!-- 球杆样式选择面板 -->
+        <div id="cue-pop" class="cue-pop hidden" aria-label="球杆样式">
+          <div class="cue-pop-head">
+            <span>球杆样式</span>
+            <span class="cue-pop-cur" id="cue-cur-name">玄黑·素面</span>
+          </div>
+          <div class="cue-grid" id="cue-grid"></div>
+        </div>
+      </div>
+
+      <!-- 底部提示 -->
+      <div id="bottom-bar" class="bottom-bar hidden">
+        <div class="hint" id="hint"></div>
+      </div>
+
+      <!-- 主菜单 -->
+      <div id="menu" class="overlay menu-overlay">
+        <div class="menu-panel">
+          <div class="menu-left">
+            <div class="brand">
+              <div class="brand-badge"><span>8</span></div>
+              <div>
+                <div class="eyebrow">CHINESE EIGHT-BALL</div>
+                <h1>中式黑八</h1>
+              </div>
+            </div>
+            <p class="tagline">一杆定乾坤。标准中式八球规则，真实碰撞与走位手感，与电脑过招、同屏轮流，或创建房间与好友联网对战。</p>
+            <div class="rule-list">
+              <div class="rule-item">
+                <b>01</b><span>开球后球台开放，第一颗合法落袋的球决定你的球组：全色 1-7 或花色 9-15。</span>
+              </div>
+              <div class="rule-item">
+                <b>02</b><span>先清完己方 7 颗球，再合法打进黑八即获胜；提前打进黑八或犯规打进直接判负。</span>
+              </div>
+              <div class="rule-item">
+                <b>03</b><span>白球落袋、先碰对方球、击球后无球碰库均属犯规，对手获得自由球可任意摆位。</span>
+              </div>
+            </div>
+            <div class="control-row">
+              <span class="keycap">移动鼠标</span><span>瞄准</span>
+              <span class="keycap">按住向后拖拽</span><span>蓄力</span>
+              <span class="keycap">松开</span><span>击球</span>
+              <span class="keycap">向前推回</span><span>取消出杆</span>
+              <span class="keycap">空格</span><span>按住蓄力</span>
+              <span class="keycap">A / D</span><span>微调角度</span>
+              <span class="keycap">点击左侧白球</span><span>调整击球点</span>
+              <span class="keycap">杆</span><span>更换球杆样式</span>
+            </div>
+          </div>
+          <div class="menu-right">
+            <div class="field-label">对局模式</div>
+            <div class="mode-grid">
+              <button class="mode-card selected" data-mode="ai">
+                <span class="mode-title">单人挑战</span>
+                <span class="mode-desc">与电脑对手过招</span>
+              </button>
+              <button class="mode-card" data-mode="pvp">
+                <span class="mode-title">双人对战</span>
+                <span class="mode-desc">同屏轮流击球</span>
+              </button>
+              <button class="mode-card" data-mode="online">
+                <span class="mode-title">联网对战</span>
+                <span class="mode-desc">房间远程对战</span>
+              </button>
+            </div>
+            <div id="online-panel" class="online-panel hidden" aria-label="联网对战房间">
+              <div id="online-status" class="online-status">选择一个房间，或输入 4 位房号；好友进入同一房间即可对战</div>
+              <div class="online-rooms-head">
+                <span>选择房间</span>
+                <button id="online-cancel" class="online-cancel hidden" type="button">取消</button>
+              </div>
+              <div id="online-rooms" class="online-rooms"></div>
+              <div class="online-row">
+                <input
+                  id="online-room-input"
+                  class="online-input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  placeholder="自定义 4 位房号"
+                  autocomplete="off"
+                />
+                <button id="online-join" class="online-btn primary" type="button">进入房间</button>
+              </div>
+              <p class="online-tip">双方选择同一个房间即可远程对战：先进入者当房主并先开球，后进入者为挑战者；出杆实时同步。</p>
+            </div>
+            <div class="field-label" id="difficulty-label">电脑难度</div>
+            <div class="diff-row" id="diff-row">
+              <button class="diff-pill" data-diff="easy">轻松</button>
+              <button class="diff-pill selected" data-diff="normal">标准</button>
+              <button class="diff-pill" data-diff="hard">高手</button>
+            </div>
+            <button id="btn-start" class="btn-primary">开球</button>
+            <p class="menu-foot">单机离线可玩 · 联网对战需连接互联网</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 暂停 -->
+      <div id="pause" class="overlay small-overlay hidden">
+        <div class="panel">
+          <div class="eyebrow">PAUSED</div>
+          <h2>暂停中</h2>
+          <p class="panel-sub">调整呼吸，想好下一杆的走位。</p>
+          <div class="panel-actions">
+            <button id="btn-resume" class="btn-primary">继续对局</button>
+            <button id="btn-restart-pause" class="btn-ghost">重新开球</button>
+            <button id="btn-menu-pause" class="btn-ghost">返回主菜单</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结算 -->
+      <div id="result" class="overlay small-overlay hidden">
+        <div class="panel result-panel" id="result-panel">
+          <div class="eyebrow" id="result-eyebrow">RACK COMPLETE</div>
+          <h2 id="result-title">胜利</h2>
+          <p class="result-reason" id="result-reason"></p>
+          <div class="result-stats" id="result-stats"></div>
+          <div class="panel-actions">
+            <button id="btn-again" class="btn-primary">再来一局</button>
+            <button id="btn-menu-result" class="btn-ghost">返回主菜单</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
